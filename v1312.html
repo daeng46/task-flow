@@ -6,7 +6,6 @@ Versi Frontend : v1.3.12
 Tanggal Update : 28 November 2026
 Kompatibel dengan Backend Google Apps Script v1.3.12
 Catatan Update :
-  - Penyelarasan label versi frontend ke v1.3.12 sesuai backend v1.3.12.
   - Validasi sesi wajib ke backend (VALIDATE_SESSION) dengan layar loading
     sebelum Dashboard ditampilkan saat pemulihan sesi.
   - Migrasi skema sesi (SESSION_SCHEMA_VERSION) yang membersihkan token lama
@@ -281,7 +280,7 @@ Catatan Update :
                     </span>
                     <div class="min-w-0">
                         <h3 id="pwd-modal-title" class="text-[15px] sm:text-base font-bold text-slate-800 truncate">Atur / Reset Password</h3>
-                        <p id="pwd-modal-subtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">Kredensial di-hash PBKDF2-SHA512 di server</p>
+                        <p id="pwd-modal-subtitle" class="text-[11px] sm:text-xs text-slate-500 truncate">Kredensial di-hash aman di server</p>
                     </div>
                 </div>
                 <button type="button" onclick="closePasswordResetModal()" aria-label="Tutup modal password" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg">
@@ -1061,6 +1060,7 @@ Catatan Update :
 
     <!-- ==================== APPLICATION LOGIC (JAVASCRIPT) ==================== -->
     <script>
+        // Mengubah karakter khusus menjadi HTML entity aman untuk mencegah XSS pada konten/atribut HTML.
         function escapeHtml(str) {
             return String(str ?? '')
                 .replace(/&/g, '&amp;')
@@ -1070,6 +1070,7 @@ Catatan Update :
                 .replace(/'/g, '&#39;');
         }
 
+        // Memvalidasi protokol URL agar hanya mengizinkan https:, http:, dan mailto:.
         function sanitizeUrl(rawUrl) {
             const cleaned = String(rawUrl ?? '').trim();
             if (!cleaned) return '';
@@ -1083,6 +1084,7 @@ Catatan Update :
             return '';
         }
 
+        // Membangun atribut style inline secara aman dengan menyaring karakter berbahaya.
         function buildSafeStyleAttr(stylesMap) {
             const parts = [];
             Object.entries(stylesMap || {}).forEach(([prop, val]) => {
@@ -1096,6 +1098,7 @@ Catatan Update :
             return parts.length ? ` style="${escapeHtml(parts.join(';'))}"` : '';
         }
 
+        // Menghitung tanggal YYYY-MM-DD berdasarkan offset hari dalam zona waktu WIB (UTC+7).
         function getTodayOffset(days) {
             const now = new Date();
             const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
@@ -1107,6 +1110,7 @@ Catatan Update :
             return `${yyyy}-${mm}-${dd}`;
         }
 
+        // Memformat tanggal menjadi DD/MM/YYYY untuk tampilan antarmuka.
         function formatDateDisplay(dateStr) {
             if (!dateStr) return '-';
             const str = String(dateStr).trim();
@@ -1129,6 +1133,7 @@ Catatan Update :
             return str;
         }
 
+        // Menormalkan string tanggal menjadi format ISO YYYY-MM-DD.
         function normalizeDateISO(dateStr) {
             if (!dateStr) return '';
             const str = String(dateStr).trim();
@@ -1142,6 +1147,7 @@ Catatan Update :
             return str;
         }
 
+        // Menormalkan kode warna menjadi hex 7 karakter (#RRGGBB) dengan fallback aman.
         function normalizeHexColor(rawColor, fallbackHex = '#64748B') {
             if (!rawColor) return fallbackHex;
             const val = String(rawColor).trim();
@@ -1168,6 +1174,7 @@ Catatan Update :
             return legacyMap[val.toLowerCase()] || fallbackHex;
         }
 
+        // Mengonversi warna hex menjadi format rgba() dengan transparansi tertentu.
         function hexToRgba(hex, alpha = 0.14) {
             const clean = normalizeHexColor(hex, '#64748B');
             const r = parseInt(clean.slice(1, 3), 16);
@@ -1222,11 +1229,13 @@ Catatan Update :
             master: true
         };
 
+        // Menormalkan ukuran halaman tabel hanya ke 25 atau 50 item.
         function normalizePageSize(val) {
             const n = Number(val);
             return n === 50 ? 50 : 25;
         }
 
+        // Memperbarui indikator status koneksi/sinkronisasi pada sidebar.
         function updateSidebarConnectionStatus(state) {
             const indicator = document.getElementById('sidebar-sync-indicator');
             const dot = document.getElementById('sidebar-sync-dot');
@@ -1251,16 +1260,16 @@ Catatan Update :
             }
         }
 
-        // Parameter Default URL Google Apps Script Web App
+        // Konfigurasi default aplikasi & skema sesi.
         const APP_DEFAULT_CONFIG = {
             APP_VERSION: 'v1.3.12',
             SESSION_SCHEMA_VERSION: 'v1.3.12-sec01b',
             DEFAULT_GAS_WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbz88a9DVKQRQt1lqPHOi7JWdUUV5rGNQTSJgPfFeob6uHoit33T7qDry-ajS0pNw0NTmQ/exec',
-            SESSION_TTL_MS: 30 * 60 * 1000, // SEC-01A: 30 Menit sliding window
-            SESSION_MAX_AGE_MS: 4 * 60 * 60 * 1000 // SEC-01A: Maksimal 4 jam sejak login
+            SESSION_TTL_MS: 30 * 60 * 1000, // Sliding window: 30 menit
+            SESSION_MAX_AGE_MS: 4 * 60 * 60 * 1000 // Maksimal absolut: 4 jam
         };
 
-        // SEC-01: Bersihkan field sensitif Password/Hash/Salt dari objek PIC sebelum disimpan di browser
+        // SEC-01: Membersihkan field sensitif Password/Hash/Salt dari objek PIC sebelum disimpan di browser.
         function stripSensitivePicFields(picList) {
             if (!Array.isArray(picList)) return [];
             return picList.map(item => {
@@ -1273,7 +1282,7 @@ Catatan Update :
             });
         }
 
-        // Origin-Isolated Hybrid Safe Storage (SEC-01A: Token di memori / sessionStorage per-tab saja, tanpa duplikasi ke 5 media)
+        // Penyimpanan hibrida per-tab & per-origin dengan pembersihan otomatis token lama.
         const SafeStorage = {
             _mem: {},
             _idbName: 'TaskFlowEmbedStore',
@@ -1293,12 +1302,10 @@ Catatan Update :
                 try {
                     const currentSchema = window.sessionStorage.getItem('taskflow_session_schema');
                     if (currentSchema !== APP_DEFAULT_CONFIG.SESSION_SCHEMA_VERSION) {
-                        // Bersihkan seluruh token/profil/cache lama dari sessionStorage saat migrasi versi
                         this._volatileKeys.forEach(k => {
                             try { window.sessionStorage.removeItem(k); } catch (e) {}
                             delete this._mem[k];
                         });
-                        // Sapu bersih kunci legacy taskflow_* lainnya yang mungkin tertinggal dari versi lama
                         const toPurge = [];
                         for (let i = 0; i < window.sessionStorage.length; i++) {
                             const k = window.sessionStorage.key(i);
@@ -1325,7 +1332,6 @@ Catatan Update :
                         window.name = '';
                     }
                 } catch (e) {}
-                // SEC-01A: Hapus jejak token & cache lama dari localStorage, Cookie, IDB, dan Cache Storage
                 this._volatileKeys.forEach(k => {
                     try { window.localStorage.removeItem(k); } catch (e) {}
                     this._deleteCookie(k);
@@ -1441,7 +1447,6 @@ Catatan Update :
                         return ssVal;
                     }
                 } catch (e) {}
-                // SEC-01A: Data sesi/token tidak pernah dibaca dari localStorage/Cookie persisten
                 if (this._isVolatileKey(key)) {
                     return null;
                 }
@@ -1462,7 +1467,6 @@ Catatan Update :
             setItem(key, value, persistInEmbed = false) {
                 const strVal = String(value);
                 this._mem[key] = strVal;
-                // SEC-01A: Token & profil sesi hanya disimpan di memori + sessionStorage per-tab (otomatis terhapus saat tab ditutup)
                 if (this._isVolatileKey(key)) {
                     try { window.sessionStorage.setItem(key, strVal); } catch (e) {}
                     return;
@@ -1505,6 +1509,8 @@ Catatan Update :
             UNSYNCED_QUEUE: 'taskflow_unsynced_queue',
             TASKS_PAGE_SIZE: 'taskflow_tasks_page_size'
         };
+
+        // Menyimpan token & metadata sesi aktif di memori dan sessionStorage per-tab.
         function saveAuthSession(token, userObj, serverMeta = {}) {
             sessionToken = String(token || '').trim();
             currentUser = buildCompactSessionUser(userObj);
@@ -1522,6 +1528,7 @@ Catatan Update :
             SafeStorage.setItem(SESSION_STORAGE_KEYS.EXPIRES_AT, String(expiresAt), false);
         }
 
+        // Memperbarui waktu kedaluwarsa sesi lokal setelah aktivitas valid dari server.
         function refreshAuthSessionExpiry(serverMeta = {}) {
             if (!sessionToken) return;
             const now = Date.now();
@@ -1537,6 +1544,7 @@ Catatan Update :
             SafeStorage.setItem(SESSION_STORAGE_KEYS.EXPIRES_AT, String(nextExpiresAt), false);
         }
 
+        // Menghapus seluruh state dan penyimpanan sesi aktif.
         function clearAuthSession() {
             sessionToken = '';
             currentUser = null;
@@ -1551,6 +1559,7 @@ Catatan Update :
             updateUnsyncedBanner();
         }
 
+        // Memeriksa apakah terdapat kandidat token dengan skema versi sesi yang cocok.
         function hasCandidateSession() {
             SafeStorage._migrateAndScrubSessionStorage();
             let schema = '';
@@ -1569,6 +1578,7 @@ Catatan Update :
             return true;
         }
 
+        // Menampilkan layar loading verifikasi sesi sebelum workspace/dashboard dibuka.
         function showSessionRestoreLoadingScreen() {
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.add('hidden');
@@ -1582,6 +1592,7 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // Memvalidasi token ke backend melalui VALIDATE_SESSION sebelum memulihkan sesi.
         async function validateAndRestoreSessionFromBackend(targetUrl) {
             if (!hasCandidateSession()) return false;
             const candidateToken = String(SafeStorage.getItem(SESSION_STORAGE_KEYS.TOKEN) || '').trim();
@@ -1623,7 +1634,6 @@ Catatan Update :
                     return true;
                 }
 
-                // Token ditolak / kedaluwarsa / dicabut oleh server
                 clearAuthSession();
                 gasUrl = targetUrl;
                 isConnected = true;
@@ -1637,6 +1647,7 @@ Catatan Update :
             }
         }
 
+        // Memuat antrean operasi yang belum tersinkron ke server.
         function loadUnsyncedQueue() {
             try {
                 const raw = SafeStorage.getItem(SESSION_STORAGE_KEYS.UNSYNCED_QUEUE);
@@ -1648,6 +1659,7 @@ Catatan Update :
             updateUnsyncedBanner();
         }
 
+        // Menyimpan antrean operasi yang belum tersinkron setelah membersihkan data sensitif PIC.
         function saveUnsyncedQueue() {
             const sanitized = unsyncedQueue.map(op => {
                 if (op && op.type === 'SYNC_SHEET' && op.key === 'PIC') {
@@ -1664,6 +1676,7 @@ Catatan Update :
             updateUnsyncedBanner();
         }
 
+        // Menambahkan atau memperbarui operasi gagal kirim ke dalam antrean retry.
         function enqueueUnsyncedOp(op) {
             const safeOp = (op && op.type === 'SYNC_SHEET' && op.key === 'PIC')
                 ? { ...op, payload: stripSensitivePicFields(op.payload) }
@@ -1678,6 +1691,7 @@ Catatan Update :
             updateSidebarConnectionStatus('error');
         }
 
+        // Memperbarui tampilan tombol kirim ulang antrean sinkronisasi.
         function updateUnsyncedBanner() {
             const btn = document.getElementById('unsynced-retry-btn');
             const lbl = document.getElementById('unsynced-retry-label');
@@ -1690,6 +1704,7 @@ Catatan Update :
             }
         }
 
+        // Mengirim ulang seluruh operasi yang tertunda ke Google Spreadsheet.
         async function retryUnsyncedOperations() {
             if (!gasUrl || !sessionToken || unsyncedQueue.length === 0) return;
             showToast(`Mengirim ulang ${unsyncedQueue.length} perubahan ke Spreadsheet...`, 'info');
@@ -1744,6 +1759,7 @@ Catatan Update :
             }
         }
 
+        // Mengatur penghitung proses sinkronisasi aktif dan indikator status.
         function setPendingSync(delta) {
             pendingSyncCount = Math.max(0, pendingSyncCount + delta);
             const pill = document.getElementById('sync-status-pill');
@@ -1759,15 +1775,18 @@ Catatan Update :
             }
         }
 
+        // Membandingkan dua string secara case-insensitive setelah di-trim.
         function isSameText(a, b) {
             return String(a ?? '').trim().toLowerCase() === String(b ?? '').trim().toLowerCase();
         }
 
+        // Menormalkan flag status selesai menjadi 'Yes' atau 'No'.
         function normalizeCompletedFlag(val) {
             const v = String(val ?? '').trim().toLowerCase();
             return (v === 'yes' || v === 'true' || v === '1' || v === 'selesai' || v === 'completed') ? 'Yes' : 'No';
         }
 
+        // Mengambil konfigurasi warna & status selesai berdasarkan nama status.
         function getStatusConfig(statusName) {
             const found = (db.Status || []).find(s => isSameText(s.Nama, statusName));
             if (found) {
@@ -1786,17 +1805,20 @@ Catatan Update :
             };
         }
 
+        // Mengecek apakah sebuah task sudah berstatus Completed.
         function isTaskCompleted(task) {
             if (!task) return false;
             return getStatusConfig(task.Status).Completed === 'Yes';
         }
 
+        // Mengecek apakah sebuah task belum selesai dan melewati TargetDate.
         function isTaskOverdue(task, todayStr = getTodayOffset(0)) {
             if (!task || isTaskCompleted(task)) return false;
             const target = normalizeDateISO(task.TargetDate);
             return Boolean(target && target < todayStr);
         }
 
+        // Mengambil daftar task sesuai cakupan hak akses pengguna (Staff hanya melihat task miliknya).
         function getScopedTasks() {
             const all = db.Tasks || [];
             if (currentUser && isSameText(currentUser.Role, 'Staff')) {
@@ -1805,6 +1827,7 @@ Catatan Update :
             return all;
         }
 
+        // Mengambil inisial PIC dari master PIC atau membentuk inisial dari nama.
         function getPicInitial(picOrName) {
             if (picOrName && typeof picOrName === 'object') {
                 if (picOrName.Initial) return String(picOrName.Initial).trim().toUpperCase();
@@ -1819,6 +1842,7 @@ Catatan Update :
             return (parts[0][0] + parts[1][0]).toUpperCase();
         }
 
+        // Membangun objek profil sesi yang ringkas dan bebas kredensial.
         function buildCompactSessionUser(userObj) {
             if (!userObj || typeof userObj !== 'object') return null;
             return {
@@ -1831,11 +1855,13 @@ Catatan Update :
             };
         }
 
+        // Menyimpan salinan database lokal yang sudah dibersihkan ke sessionStorage tab aktif.
         function saveToLocal() {
             db.PIC = stripSensitivePicFields(db.PIC);
             SafeStorage.setItem('taskflow_cached_db', JSON.stringify(db), false);
         }
 
+        // Memuat cache database lokal dari sesi tab aktif jika tersedia.
         function loadFromLocal() {
             try {
                 const raw = SafeStorage.getItem('taskflow_cached_db');
@@ -1850,6 +1876,7 @@ Catatan Update :
             } catch (e) {}
         }
 
+        // Menormalkan struktur objek database yang datang dari server atau cache.
         function normalizeIncomingDatabase(raw) {
             const res = JSON.parse(JSON.stringify(EMPTY_DB));
             if (!raw || typeof raw !== 'object') return res;
@@ -1861,6 +1888,7 @@ Catatan Update :
             return res;
         }
 
+        // Menentukan URL Google Apps Script awal dari storage, query param, atau konfigurasi default.
         function resolveInitialGasUrl() {
             const saved = String(SafeStorage.getItem('taskflow_gas_url') || '').trim();
             if (saved) return saved;
@@ -1869,6 +1897,7 @@ Catatan Update :
             return String(APP_DEFAULT_CONFIG.DEFAULT_GAS_WEB_APP_URL || '').trim();
         }
 
+        // Mengatur status aktif/nonaktif form login saat proses autentikasi berlangsung.
         function setLoginFormDisabled(disabled) {
             const u = document.getElementById('login-username');
             const p = document.getElementById('login-password');
@@ -1884,6 +1913,7 @@ Catatan Update :
             }
         }
 
+        // Menampilkan layar login dan menyembunyikan layar lainnya.
         function showLoginScreen() {
             document.getElementById('connection-gatekeeper').classList.add('hidden');
             document.getElementById('app-shell').classList.add('hidden');
@@ -1894,6 +1924,7 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // Mengunci aplikasi pada layar koneksi database jika URL belum terhubung.
         function lockApplication(errorMessage = '') {
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('login-screen').classList.add('hidden');
@@ -1911,6 +1942,7 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // Memproses klik tombol hubungkan pada layar koneksi database.
         function connectFromGatekeeper() {
             const input = document.getElementById('gatekeeper-url-input');
             const val = (input?.value || '').trim();
@@ -1921,6 +1953,7 @@ Catatan Update :
             verifyAndConnect(val);
         }
 
+        // Memverifikasi konektivitas ke endpoint Web App Google Apps Script.
         async function verifyAndConnect(targetUrl) {
             if (isConnecting) return;
             if (!targetUrl || !/^https:\/\/script\.google\.com\//i.test(targetUrl)) {
@@ -1988,6 +2021,7 @@ Catatan Update :
             }
         }
 
+        // Menangani pengiriman form login dan inisialisasi sesi/data pengguna.
         async function handleLogin(e) {
             e.preventDefault();
             if (!gasUrl) {
@@ -2033,7 +2067,6 @@ Catatan Update :
                         saveToLocal();
                         enterMainApp();
                     } else {
-                        // Masuk instan ke ruang kerja sambil memuat data Spreadsheet secara paralel
                         isTasksLoading = true;
                         enterMainApp();
                         updateSidebarConnectionStatus('syncing');
@@ -2058,6 +2091,7 @@ Catatan Update :
             }
         }
 
+        // Mengambil data database terotorisasi dari backend menggunakan token sesi aktif.
         async function fetchAuthorizedData(token, isBackgroundRefresh = false) {
             if (!gasUrl || !token) {
                 isTasksLoading = false;
@@ -2117,6 +2151,7 @@ Catatan Update :
             }
         }
 
+        // Menerapkan informasi profil pengguna, hak akses menu, dan dropdown filter sesuai sesi.
         function applyUserSession() {
             if (!currentUser) return;
             const initial = getPicInitial(currentUser);
@@ -2155,6 +2190,7 @@ Catatan Update :
             }
         }
 
+        // Membuka shell utama aplikasi setelah sesi tervalidasi.
         function enterMainApp() {
             document.getElementById('connection-gatekeeper').classList.add('hidden');
             document.getElementById('login-screen').classList.add('hidden');
@@ -2167,6 +2203,7 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // Mencabut token sesi di backend dan membersihkan sesi lokal saat pengguna logout.
         async function handleLogout() {
             const dropdown = document.getElementById('top-profile-dropdown');
             if (dropdown) dropdown.classList.add('hidden');
@@ -2202,6 +2239,7 @@ Catatan Update :
             showToast('Anda telah keluar dari sesi.', 'info');
         }
 
+        // Membuka/menutup dropdown profil di pojok kanan atas.
         function toggleProfileDropdown(event) {
             if (event) event.stopPropagation();
             const dropdown = document.getElementById('top-profile-dropdown');
@@ -2210,6 +2248,7 @@ Catatan Update :
             }
         }
 
+        // Membuka modal dialog dan memindahkan fokus ke elemen interaktif pertama.
         function openModalWithFocusTrap(modalId) {
             const modal = document.getElementById(modalId);
             if (!modal) return null;
@@ -2223,6 +2262,7 @@ Catatan Update :
             return modal;
         }
 
+        // Menutup modal dialog dan mengembalikan fokus ke elemen pemicu sebelumnya.
         function hideModalAndRestoreFocus(modalId) {
             const modal = document.getElementById(modalId);
             if (modal) modal.classList.add('hidden');
@@ -2232,6 +2272,7 @@ Catatan Update :
             }
         }
 
+        // Membuka modal profil pengguna saat ini.
         function openProfileModal() {
             const dropdown = document.getElementById('top-profile-dropdown');
             if (dropdown) dropdown.classList.add('hidden');
@@ -2253,11 +2294,12 @@ Catatan Update :
             openModalWithFocusTrap('profile-modal');
         }
 
+        // Menutup modal profil pengguna.
         function closeProfileModal() {
             hideModalAndRestoreFocus('profile-modal');
         }
 
-        // ==================== ALUR TERPISAH: ATUR / RESET PASSWORD (SEC-01) ====================
+        // Membuka modal ubah password untuk akun sendiri.
         function openOwnPasswordModal() {
             const dropdown = document.getElementById('top-profile-dropdown');
             if (dropdown) dropdown.classList.add('hidden');
@@ -2266,6 +2308,7 @@ Catatan Update :
             openPasswordResetModal(currentUser.Username, currentUser.Nama || currentUser.Username, true);
         }
 
+        // Membuka modal atur/reset password untuk akun target tertentu.
         function openPasswordResetModal(targetUsername, targetNama = '', requireCurrent = false) {
             const form = document.getElementById('password-reset-form');
             if (!form) return;
@@ -2288,12 +2331,14 @@ Catatan Update :
             openModalWithFocusTrap('password-reset-modal');
         }
 
+        // Menutup modal atur/reset password.
         function closePasswordResetModal() {
             const form = document.getElementById('password-reset-form');
             if (form) form.reset();
             hideModalAndRestoreFocus('password-reset-modal');
         }
 
+        // Mengirim permintaan pembaruan/reset password ke backend.
         async function submitPasswordReset(e) {
             e.preventDefault();
             if (!gasUrl || !sessionToken) {
@@ -2356,11 +2401,13 @@ Catatan Update :
             }
         }
 
+        // Membuka drawer navigasi sidebar pada layar mobile.
         function openMobileSidebar() {
             document.getElementById('app-sidebar').classList.remove('-translate-x-full');
             document.getElementById('mobile-sidebar-backdrop').classList.remove('hidden');
         }
 
+        // Menutup drawer navigasi sidebar pada layar mobile.
         function closeMobileSidebar() {
             const sidebar = document.getElementById('app-sidebar');
             const backdrop = document.getElementById('mobile-sidebar-backdrop');
@@ -2368,6 +2415,7 @@ Catatan Update :
             if (backdrop) backdrop.classList.add('hidden');
         }
 
+        // Menyesuaikan posisi sticky header tabel tugas pada layar mobile/tablet.
         function updateStickyTasksTableHeaderOffset() {
             const stickyFilter = document.getElementById('tasks-sticky-filter');
             const thead = document.getElementById('tasks-table-head');
@@ -2380,6 +2428,7 @@ Catatan Update :
             }
         }
 
+        // Berpindah antar tampilan utama (dashboard, tasks, monitoring, reports, master).
         function switchView(viewName) {
             const isStaff = currentUser && isSameText(currentUser.Role, 'Staff');
             if (isStaff && (viewName === 'monitoring' || viewName === 'master')) {
@@ -2434,6 +2483,7 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
+        // Melakukan drill-down dari kartu KPI, grafik, atau matriks ke halaman Daftar Pekerjaan.
         function drillDownTasks(mode, value = '') {
             const selectedDashPic = getSelectedDashboardPic();
             resetAllTaskFilters(false);
@@ -2463,6 +2513,7 @@ Catatan Update :
             switchView('tasks');
         }
 
+        // Menandai view sebagai dirty dan merender ulang tampilan aktif atau seluruh view.
         function refreshAllViews(forceAll = false) {
             populateFilterAndFormDropdowns();
             Object.keys(dirtyViews).forEach(k => { dirtyViews[k] = true; });
@@ -2495,6 +2546,7 @@ Catatan Update :
             }
         }
 
+        // Mengatur nilai elemen <select> secara aman termasuk opsi arsip jika tidak ada di master.
         function setSelectValueSafe(selectId, targetVal, fallbackLabelSuffix = 'Arsip') {
             const sel = document.getElementById(selectId);
             if (!sel) return;
@@ -2518,6 +2570,7 @@ Catatan Update :
             }
         }
 
+        // Mengisi seluruh dropdown filter dan form dari data master terkini.
         function populateFilterAndFormDropdowns() {
             const fillSelect = (id, items, defaultLabel) => {
                 const el = document.getElementById(id);
@@ -2587,7 +2640,7 @@ Catatan Update :
             }
         }
 
-        // Single-Pass Task Aggregator O(N)
+        // Melakukan agregasi statistik task dalam satu iterasi O(N) untuk dashboard, monitoring, dan laporan.
         function aggregateTasksStats(tasks, today) {
             const byPic = new Map();
             const byCategory = new Map();
@@ -2689,6 +2742,7 @@ Catatan Update :
             };
         }
 
+        // Merender tampilan Monitoring Tim berdasarkan divisi dan statistik per PIC.
         function renderMonitoringView() {
             const gridEl = document.getElementById('monitoring-cards-grid');
             const divSelect = document.getElementById('monitoring-divisi-filter');
@@ -2793,24 +2847,28 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons({ root: gridEl });
         }
 
+        // Mengambil filter PIC aktif pada halaman Dashboard.
         function getSelectedDashboardPic() {
             const isStaff = currentUser && isSameText(currentUser.Role, 'Staff');
             if (isStaff && currentUser?.Nama) return String(currentUser.Nama).trim();
             return String(document.getElementById('dashboard-pic-filter')?.value || '').trim();
         }
 
+        // Mereset filter PIC pada halaman Dashboard.
         function resetDashboardPicFilter() {
             const sel = document.getElementById('dashboard-pic-filter');
             if (sel && !sel.disabled) sel.value = '';
             renderDashboard();
         }
 
+        // Mengambil filter PIC aktif pada halaman Laporan & Analitik.
         function getSelectedReportPic() {
             const isStaff = currentUser && isSameText(currentUser.Role, 'Staff');
             if (isStaff && currentUser?.Nama) return String(currentUser.Nama).trim();
             return String(document.getElementById('report-pic-filter')?.value || '').trim();
         }
 
+        // Menyaring daftar task berdasarkan PIC dan rentang tanggal laporan.
         function getFilteredReportTasks() {
             const fromVal = document.getElementById('report-date-from')?.value || '';
             const toVal = document.getElementById('report-date-to')?.value || '';
@@ -2824,6 +2882,7 @@ Catatan Update :
             });
         }
 
+        // Mereset seluruh filter tanggal dan PIC pada halaman Laporan.
         function resetReportFilters() {
             const f1 = document.getElementById('report-date-from');
             const f2 = document.getElementById('report-date-to');
@@ -2834,6 +2893,7 @@ Catatan Update :
             renderReportsView();
         }
 
+        // Merender KPI, grafik tren/kategori, dan tabel rapor per PIC pada halaman Laporan.
         function renderReportsView() {
             const isStaff = currentUser && isSameText(currentUser.Role, 'Staff');
             const repPicSel = document.getElementById('report-pic-filter');
@@ -2879,7 +2939,6 @@ Catatan Update :
             document.getElementById('rep-kpi-avg-prog').textContent = `${avgProg}%`;
             document.getElementById('rep-kpi-ontime').textContent = `${onTimeRate}%`;
 
-            // Chart 1: Tren Bulanan (In-place update tanpa .destroy() ulang)
             const trendCanvas = document.getElementById('chart-report-trend');
             if (trendCanvas && typeof Chart !== 'undefined') {
                 const months = Array.from(agg.byMonth.keys()).sort();
@@ -2927,7 +2986,6 @@ Catatan Update :
                 }
             }
 
-            // Chart 2: Volume Pekerjaan per Kategori (In-place update)
             const catCanvas = document.getElementById('chart-report-category');
             if (catCanvas && typeof Chart !== 'undefined') {
                 const catNames = Array.from(new Set([
@@ -2965,7 +3023,6 @@ Catatan Update :
                 }
             }
 
-            // Tabel Rapor Kinerja per PIC + Baris Total
             const tbody = document.getElementById('report-pic-table-body');
             const tfoot = document.getElementById('report-pic-table-foot');
             if (tbody) {
@@ -3035,12 +3092,14 @@ Catatan Update :
             }
         }
 
+        // Menjaga nilai sel CSV agar aman dari formula injection.
         function sanitizeCsvCell(val) {
             const raw = String(val ?? '');
             const guarded = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
             return `"${guarded.replace(/"/g, '""')}"`;
         }
 
+        // Mengekspor daftar task terfilter pada halaman Laporan menjadi berkas CSV.
         function exportReportCsv() {
             const tasks = getFilteredReportTasks();
             if (tasks.length === 0) {
@@ -3064,6 +3123,7 @@ Catatan Update :
             showToast('Laporan CSV berhasil diunduh.', 'success');
         }
 
+        // Merender KPI, grafik, matriks kategori, dan daftar tindak lanjut pada Dashboard.
         function renderDashboard() {
             const isStaff = currentUser && isSameText(currentUser.Role, 'Staff');
             const dashPicSel = document.getElementById('dashboard-pic-filter');
@@ -3108,7 +3168,6 @@ Catatan Update :
             document.getElementById('kpi-progress').textContent = inProgressCount;
             document.getElementById('kpi-overdue').textContent = agg.overdueCount;
 
-            // 1. Chart Beban Kerja per PIC (Single-Pass O(N) & In-place Update)
             const picCanvas = document.getElementById('chart-pic');
             if (picCanvas && typeof Chart !== 'undefined') {
                 const allPicNames = Array.from(new Set([
@@ -3235,7 +3294,6 @@ Catatan Update :
                 }
             }
 
-            // 2. Chart Komposisi Status (In-place update)
             const statusCanvas = document.getElementById('chart-status');
             if (statusCanvas && typeof Chart !== 'undefined') {
                 const stLabels = ['Completed', 'In Progress'];
@@ -3316,7 +3374,6 @@ Catatan Update :
                 }
             }
 
-            // 3. Chart Distribusi Priority (In-place update)
             const prioCanvas = document.getElementById('chart-priority');
             if (prioCanvas && typeof Chart !== 'undefined') {
                 const prioNames = Array.from(new Set([
@@ -3376,15 +3433,13 @@ Catatan Update :
                 }
             }
 
-            // 4. Tabel Rekapitulasi per Kategori & Status
             renderDashboardCategoryMatrix(agg);
-
-            // 5. Daftar Perlu Ditindaklanjuti (Overdue / Due Soon H-3 / Urgent)
             renderDashboardActionRequired(tasks, today);
 
             if (typeof lucide !== 'undefined') lucide.createIcons({ root: document.getElementById('view-dashboard') });
         }
 
+        // Merender matriks rekapitulasi task berdasarkan Kategori dan Status.
         function renderDashboardCategoryMatrix(agg) {
             const headEl = document.getElementById('rekap-kategori-head');
             const bodyEl = document.getElementById('rekap-kategori-body');
@@ -3472,6 +3527,7 @@ Catatan Update :
             `;
         }
 
+        // Merender daftar task prioritas/overdue/due-soon yang perlu segera ditindaklanjuti.
         function renderDashboardActionRequired(tasks, today) {
             const container = document.getElementById('action-required-list');
             const badge = document.getElementById('action-required-count');
@@ -3532,6 +3588,7 @@ Catatan Update :
         }
 
         // ==================== VIEW 2: DAFTAR PEKERJAAN & PAGINASI 25-50 ====================
+        // Membuka/menutup panel filter collapsible pada layar mobile/tablet.
         function toggleMobileTaskFilters(forceState) {
             const wrapper = document.getElementById('tasks-filter-grid-wrapper');
             const btn = document.getElementById('mobile-filter-toggle-btn');
@@ -3543,6 +3600,7 @@ Catatan Update :
             requestAnimationFrame(() => updateStickyTasksTableHeaderOffset());
         }
 
+        // Memperbarui badge jumlah filter aktif pada tombol filter mobile.
         function updateMobileFilterBadgeCount() {
             const badge = document.getElementById('mobile-filter-badge');
             if (!badge) return;
@@ -3564,6 +3622,7 @@ Catatan Update :
             }
         }
 
+        // Menangani input pencarian pada Daftar Pekerjaan dengan debounce 180ms.
         function onTasksSearchInput() {
             const input = document.getElementById('filter-search');
             const clearBtn = document.getElementById('btn-clear-search');
@@ -3577,6 +3636,7 @@ Catatan Update :
             }, 180);
         }
 
+        // Menghapus teks pencarian pada kolom search Daftar Pekerjaan.
         function clearTasksSearchInput() {
             const input = document.getElementById('filter-search');
             const clearBtn = document.getElementById('btn-clear-search');
@@ -3586,6 +3646,7 @@ Catatan Update :
             renderTasksTable();
         }
 
+        // Mereset seluruh filter dan pencarian pada halaman Daftar Pekerjaan.
         function resetAllTaskFilters(shouldRender = true) {
             const isStaff = currentUser && isSameText(currentUser.Role, 'Staff');
             const searchEl = document.getElementById('filter-search');
@@ -3612,6 +3673,7 @@ Catatan Update :
             if (shouldRender) renderTasksTable();
         }
 
+        // Mengubah ukuran halaman tabel task (25 atau 50 item).
         function changeTasksPageSize(newSize) {
             tasksPageSize = normalizePageSize(newSize);
             tasksCurrentPage = 1;
@@ -3619,11 +3681,13 @@ Catatan Update :
             renderTasksTable(true);
         }
 
+        // Berpindah ke halaman tertentu pada tabel Daftar Pekerjaan.
         function goToTasksPage(targetPage) {
             tasksCurrentPage = Math.max(1, Number(targetPage) || 1);
             renderTasksTable(true);
         }
 
+        // Merender daftar task dalam bentuk kartu mobile dan tabel desktop dengan paginasi.
         function renderTasksTable(scrollToTop = false) {
             const tbody = document.getElementById('tasks-table-body');
             const mobileCards = document.getElementById('tasks-mobile-cards');
@@ -3854,6 +3918,7 @@ Catatan Update :
         }
 
         // ==================== TASK MODAL & CRUD ====================
+        // Membuat ID task berurutan berikutnya dengan format TSK-0001.
         function generateNextTaskId() {
             let maxNum = 0;
             (db.Tasks || []).forEach(t => {
@@ -3866,6 +3931,7 @@ Catatan Update :
             return `TSK-${String(maxNum + 1).padStart(4, '0')}`;
         }
 
+        // Menyelaraskan nilai progress otomatis saat status task diubah.
         function onTaskStatusChange() {
             const stName = document.getElementById('task-input-status')?.value || '';
             const stCfg = getStatusConfig(stName);
@@ -3882,6 +3948,7 @@ Catatan Update :
             }
         }
 
+        // Menyelaraskan label persentase dan status saat slider progress digeser.
         function onTaskProgressInput(val) {
             const num = Number(val || 0);
             const progLabel = document.getElementById('task-progress-label');
@@ -3900,6 +3967,7 @@ Catatan Update :
             }
         }
 
+        // Membuka modal tambah atau edit task.
         function openTaskModal(taskId = '') {
             const form = document.getElementById('task-form');
             const titleEl = document.getElementById('task-modal-title');
@@ -3954,10 +4022,12 @@ Catatan Update :
             openModalWithFocusTrap('task-modal');
         }
 
+        // Menutup modal task.
         function closeTaskModal() {
             hideModalAndRestoreFocus('task-modal');
         }
 
+        // Menyimpan task baru atau perubahan task ke state lokal dan backend.
         async function saveTask(e) {
             e.preventDefault();
             const editId = document.getElementById('task-edit-id').value.trim();
@@ -4044,6 +4114,7 @@ Catatan Update :
             }
         }
 
+        // Membuka modal konfirmasi sebelum menghapus data.
         function openConfirmModal(message, onConfirm) {
             const msgEl = document.getElementById('confirm-message');
             const yesBtn = document.getElementById('confirm-yes-btn');
@@ -4059,17 +4130,20 @@ Catatan Update :
             openModalWithFocusTrap('confirm-modal');
         }
 
+        // Menutup modal konfirmasi hapus.
         function closeConfirmModal() {
             pendingDeleteCallback = null;
             hideModalAndRestoreFocus('confirm-modal');
         }
 
+        // Meminta konfirmasi sebelum menghapus task tertentu.
         function promptDeleteTask(taskId) {
             const target = (db.Tasks || []).find(t => String(t.ID) === String(taskId));
             const label = target ? `${target.ID} — "${target.Task}"` : taskId;
             openConfirmModal(`Apakah Anda yakin ingin menghapus task ${label}?`, () => deleteTaskConfirmed(taskId));
         }
 
+        // Menghapus task dari state lokal dan menyinkronkan penghapusan ke backend.
         async function deleteTaskConfirmed(taskId) {
             db.Tasks = (db.Tasks || []).filter(t => String(t.ID) !== String(taskId));
             saveToLocal();
@@ -4109,6 +4183,7 @@ Catatan Update :
             ActionPlan: { title: 'Master Data: Action Plan', desc: 'Kelola template rencana tindak lanjut pekerjaan.', addLabel: 'Tambah Action Plan', prefix: 'ACT', extraLabel: 'Kategori Terkait' }
         };
 
+        // Berpindah tab pada Master Data dan menyesuaikan filter tambahannya.
         function switchMasterTab(tabName) {
             currentMasterTab = tabName;
             document.querySelectorAll('.master-tab-btn').forEach(btn => {
@@ -4145,11 +4220,13 @@ Catatan Update :
             renderMasterTable();
         }
 
+        // Menangani input pencarian pada tabel Master Data dengan debounce.
         function onMasterSearchInput() {
             clearTimeout(masterSearchTimer);
             masterSearchTimer = setTimeout(() => renderMasterTable(), 160);
         }
 
+        // Menyelaraskan input color picker saat kode hex diketik manual.
         function syncColorPickerFromHex(val) {
             const picker = document.getElementById('master-input-colorpicker');
             if (!picker) return;
@@ -4157,6 +4234,7 @@ Catatan Update :
             if (/^#[0-9A-F]{6}$/.test(norm)) picker.value = norm;
         }
 
+        // Merender baris tabel untuk tab Master Data yang sedang aktif.
         function renderMasterTable() {
             const headEl = document.getElementById('master-table-head');
             const bodyEl = document.getElementById('master-table-body');
@@ -4241,6 +4319,7 @@ Catatan Update :
             if (typeof lucide !== 'undefined') lucide.createIcons({ root: bodyEl });
         }
 
+        // Membuka modal tambah atau edit item Master Data sesuai tab aktif.
         function openMasterModal(editIndex = -1) {
             const form = document.getElementById('master-form');
             if (!form) return;
@@ -4300,10 +4379,12 @@ Catatan Update :
             openModalWithFocusTrap('master-modal');
         }
 
+        // Menutup modal Master Data.
         function closeMasterModal() {
             hideModalAndRestoreFocus('master-modal');
         }
 
+        // Membuat kode item baru otomatis berdasarkan prefix tab master.
         function generateNextMasterCode(tabName) {
             const prefix = (MASTER_META[tabName]?.prefix) || 'MST';
             let maxNum = 0;
@@ -4317,6 +4398,7 @@ Catatan Update :
             return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
         }
 
+        // Menyimpan perubahan item Master Data ke state lokal dan menyinkronkannya ke server.
         async function saveMasterItem(e) {
             e.preventDefault();
             const editIndex = parseInt(document.getElementById('master-edit-index').value, 10);
@@ -4387,6 +4469,7 @@ Catatan Update :
             await syncMasterSheetToGas(currentMasterTab);
         }
 
+        // Meminta konfirmasi sebelum menghapus item pada Master Data.
         function promptDeleteMasterItem(idx) {
             const list = db[currentMasterTab] || [];
             const item = list[idx];
@@ -4401,6 +4484,7 @@ Catatan Update :
             });
         }
 
+        // Menyinkronkan data sheet master ke backend melalui endpoint SYNC_SHEET.
         async function syncMasterSheetToGas(sheetName) {
             if (!gasUrl || !sessionToken) return;
             const items = sheetName === 'PIC' ? stripSensitivePicFields(db[sheetName]) : (db[sheetName] || []);
@@ -4430,6 +4514,7 @@ Catatan Update :
             }
         }
 
+        // Menyinkronkan antrean lokal dan mengambil data terbaru dari Google Spreadsheet.
         async function syncWithGoogleSheets() {
             if (!gasUrl || !sessionToken) {
                 showToast('Sesi tidak aktif.', 'error');
@@ -4447,6 +4532,7 @@ Catatan Update :
             }
         }
 
+        // Menampilkan notifikasi toast singkat di pojok kanan bawah.
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             if (!container) return;
@@ -4564,7 +4650,7 @@ Catatan Update :
             const urlInput = document.getElementById('gatekeeper-url-input');
             if (urlInput && initialUrl) urlInput.value = initialUrl;
 
-            // Prioritas 1: Validasi token sesi ke backend terlebih dahulu sebelum Dashboard dibuka
+            // Validasi token sesi ke backend terlebih dahulu sebelum Dashboard dibuka
             if (initialUrl && hasCandidateSession()) {
                 const sessionValid = await validateAndRestoreSessionFromBackend(initialUrl);
                 if (sessionValid && currentUser) {

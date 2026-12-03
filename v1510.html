@@ -297,12 +297,8 @@ Catatan Update :
                         <div>
                             <label for="master-input-category-class" class="block text-xs font-semibold text-slate-700 mb-1.5">Klasifikasi Status <span class="text-rose-500">*</span></label>
                             <select id="master-input-category-class" class="tf-ctrl-select w-full text-[12px] sm:text-[13px] border border-slate-300 rounded-lg px-3 bg-white focus:outline-none focus:border-indigo-500">
-                                <option value="Not Started">Not Started (Belum Mulai)</option>
-                                <option value="In Progress" selected>In Progress (Sedang Dikerjakan)</option>
-                                <option value="Pending">Pending (Menunggu Approval/Review)</option>
-                                <option value="On Hold">On Hold (Ditunda Sementara)</option>
-                                <option value="Completed">Completed (Selesai)</option>
-                                <option value="Cancelled">Cancelled (Dibatalkan)</option>
+                                <option value="No" selected>No — In Progress</option>
+                                <option value="Yes">Yes — Completed</option>
                             </select>
                         </div>
                     </div>
@@ -1101,12 +1097,8 @@ Catatan Update :
                                 </select>
                                 <select id="master-filter-completed" onchange="renderMasterTable()" class="tf-ctrl-select hidden w-full text-[12px] sm:text-[13px] border border-slate-300 rounded-xl px-2.5 sm:px-3 bg-white focus:outline-none focus:border-indigo-500">
                                     <option value="">Semua Klasifikasi Status</option>
-                                    <option value="Not Started">Not Started</option>
-                                    <option value="In Progress">In Progress</option>
-                                    <option value="Pending">Pending</option>
-                                    <option value="On Hold">On Hold</option>
-                                    <option value="Completed">Completed</option>
-                                    <option value="Cancelled">Cancelled</option>
+                                    <option value="Yes">Yes — Completed</option>
+                                    <option value="No">No — In Progress</option>
                                 </select>
                                 <select id="master-filter-group" onchange="renderMasterTable()" class="tf-ctrl-select hidden w-full text-[12px] sm:text-[13px] border border-slate-300 rounded-xl px-2.5 sm:px-3 bg-white focus:outline-none focus:border-indigo-500">
                                     <option value="">Semua Group</option>
@@ -2531,37 +2523,22 @@ Catatan Update :
             CANCELLED: 'Cancelled'
         };
 
-        // Menentukan klasifikasi status berdasarkan kolom Category/Classification atau nama status.
+        // Klasifikasi hanya memiliki dua nilai. Sumber otoritatif adalah
+        // kolom Completed pada Sheet Status; Yes=Completed, selain itu=In Progress.
         function inferStatusClassification(statusObjOrName) {
-            let rawClass = '';
-            let rawName = '';
-            let completedFlag = '';
-
             if (statusObjOrName && typeof statusObjOrName === 'object') {
-                rawClass = String(statusObjOrName.Category || statusObjOrName.Classification || '').trim();
-                rawName = String(statusObjOrName.Nama || '').trim();
-                completedFlag = String(statusObjOrName.Completed || '').trim();
-            } else {
-                rawName = String(statusObjOrName || '').trim();
+                return normalizeCompletedFlag(statusObjOrName.Completed) === 'Yes'
+                    ? STATUS_CLASSIFICATIONS.COMPLETED
+                    : STATUS_CLASSIFICATIONS.IN_PROGRESS;
             }
+            const statusName = String(statusObjOrName || '').trim().toLowerCase();
+            return /^(completed|done|selesai|closed)$/.test(statusName)
+                ? STATUS_CLASSIFICATIONS.COMPLETED
+                : STATUS_CLASSIFICATIONS.IN_PROGRESS;
+        }
 
-            const checkText = (rawClass || rawName).toLowerCase();
-            if (normalizeCompletedFlag(completedFlag) === 'Yes' || /^(completed|done|selesai|closed)$/.test(checkText)) {
-                return STATUS_CLASSIFICATIONS.COMPLETED;
-            }
-            if (/^(cancelled|canceled|batal|dibatalkan|void)$/.test(checkText)) {
-                return STATUS_CLASSIFICATIONS.CANCELLED;
-            }
-            if (/^(on\s*hold|hold|ditunda|postponed|paused)$/.test(checkText)) {
-                return STATUS_CLASSIFICATIONS.ON_HOLD;
-            }
-            if (/^(pending|pending\s*approval|waiting|menunggu|review|reviewed)$/.test(checkText)) {
-                return STATUS_CLASSIFICATIONS.PENDING;
-            }
-            if (/^(not\s*started|open|todo|to\s*do|belum\s*mulai|baru)$/.test(checkText)) {
-                return STATUS_CLASSIFICATIONS.NOT_STARTED;
-            }
-            return STATUS_CLASSIFICATIONS.IN_PROGRESS;
+        function getStatusClassificationFlag(statusObj) {
+            return normalizeCompletedFlag(statusObj?.Completed);
         }
 
         // Mengambil konfigurasi warna, klasifikasi, & status selesai berdasarkan nama status.
@@ -5576,7 +5553,7 @@ Catatan Update :
                     const hex = normalizeHexColor(item.Warna, '#3B82F6');
                     document.getElementById('master-input-color-hex').value = hex;
                     document.getElementById('master-input-colorpicker').value = hex;
-                    document.getElementById('master-input-category-class').value = inferStatusClassification(item);
+                    document.getElementById('master-input-category-class').value = getStatusClassificationFlag(item);
                 } else if (currentMasterTab === 'Reference') {
                     extraInput.value = item.Keterangan || '';
                 } else {
@@ -5681,7 +5658,7 @@ Catatan Update :
                 const chosenClass = document.getElementById('master-input-category-class').value || STATUS_CLASSIFICATIONS.IN_PROGRESS;
                 newItem.Warna = normalizeHexColor(document.getElementById('master-input-color-hex').value, '#3B82F6');
                 newItem.Category = chosenClass;
-                newItem.Completed = chosenClass === STATUS_CLASSIFICATIONS.COMPLETED ? 'Yes' : 'No';
+                newItem.Completed = chosenClass;
             } else if (targetSheet === 'Reference') {
                 newItem.Keterangan = extraVal;
             } else {

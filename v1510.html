@@ -4,7 +4,7 @@
 TASK FLOW - ENTERPRISE TASK MANAGEMENT (FRONTEND WEB APP)
 Versi Frontend : v1.5.10 (XSS Output Encoding Patch)
 Tanggal Update : 30 November 2026
-Kompatibel dengan Backend Google Apps Script v1.5.6
+Kompatibel dengan Backend Google Apps Script v1.5.10
 Catatan Update :
   - FE-01C : CREATE Task dicatat ke antrean sebelum request jaringan; DELETE
              Task ditahan setelah CREATE dan tetap diantrikan saat offline.
@@ -39,7 +39,7 @@ Catatan Update :
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Task Flow v1.5.9 - Enterprise Task Management</title>
+    <title>Task Flow v1.5.10 - Enterprise Task Management</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Inter -->
@@ -174,7 +174,7 @@ Catatan Update :
                     </button>
 
                     <div class="pt-2 border-t border-slate-100 text-center">
-                        <span class="text-[11px] font-medium text-slate-400">Task Flow Version v1.5.9</span>
+                        <span class="text-[11px] font-medium text-slate-400">Task Flow Version v1.5.10</span>
                     </div>
                 </div>
             </div>
@@ -225,7 +225,7 @@ Catatan Update :
                 </button>
 
                 <div class="pt-3 mt-1 border-t border-slate-100 text-center">
-                    <span id="login-app-version" class="text-[11px] sm:text-xs font-medium text-slate-400 tracking-wide">Version v1.5.9</span>
+                    <span id="login-app-version" class="text-[11px] sm:text-xs font-medium text-slate-400 tracking-wide">Version v1.5.10</span>
                 </div>
             </form>
         </div>
@@ -607,7 +607,7 @@ Catatan Update :
                 </div>
                 <div class="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-slate-800/60">
                     <span>Task Flow</span>
-                    <span id="sidebar-app-version" class="font-mono font-semibold text-slate-400">v1.5.8</span>
+                    <span id="sidebar-app-version" class="font-mono font-semibold text-slate-400">v1.5.10</span>
                 </div>
             </div>
         </aside>
@@ -1331,7 +1331,7 @@ Catatan Update :
 
         // Konfigurasi default aplikasi, allowlist role, dan deployment terpercaya.
         const APP_DEFAULT_CONFIG = {
-            APP_VERSION: 'v1.5.8',
+            APP_VERSION: 'v1.5.10',
             SESSION_SCHEMA_VERSION: 'v1.5.0-sec03',
             ALLOWED_ROLES: ['Staff', 'Manager', 'Admin'],
             ALLOWED_PIC_FIELDS: ['Kode', 'Nama', 'Initial', 'Divisi', 'Role', 'Username'],

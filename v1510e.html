@@ -5421,8 +5421,11 @@ Catatan Update :
             }
 
             const hasSubFilter = (tabName === 'PIC' || tabName === 'Status' || tabName === 'Kategori');
-            filterGrid.classList.toggle('sm:grid-cols-2', hasSubFilter);
-            filterGrid.classList.toggle('grid-cols-1', !hasSubFilter);
+            // Desktop/tablet: search + optional subfilter + compact Clear Filter stay on one row.
+            // Mobile: retain a single-column stack to avoid squeezing controls.
+            filterGrid.classList.toggle('sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]', hasSubFilter);
+            filterGrid.classList.toggle('sm:grid-cols-[minmax(0,1fr)_auto]', !hasSubFilter);
+            filterGrid.classList.add('grid-cols-1');
 
             renderMasterTable();
         }

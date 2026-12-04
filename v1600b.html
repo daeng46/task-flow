@@ -1064,24 +1064,24 @@ Catatan Update :
                     </div>
 
                     <!-- Grafik Analitik -->
-                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-                            <h4 class="text-[13px] sm:text-[15px] font-bold text-slate-800 mb-0.5">Tren Penyelesaian Task</h4>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <div class="lg:col-span-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <h4 class="text-[13px] sm:text-[15px] font-bold text-slate-800 mb-0.5">Tren Input vs Penyelesaian Task</h4>
                             <p class="text-[11px] sm:text-xs text-slate-400 mb-3">Perbandingan jumlah task masuk dan task selesai per bulan</p>
                             <div class="h-60 sm:h-64 relative">
                                 <canvas id="chart-report-trend"></canvas>
                             </div>
                         </div>
-                        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
-                            <h4 class="text-[13px] sm:text-[15px] font-bold text-slate-800 mb-0.5">Volume per Kategori</h4>
+                        <div class="lg:col-span-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                            <h4 class="text-[13px] sm:text-[15px] font-bold text-slate-800 mb-0.5">Volume Pekerjaan per Kategori</h4>
                             <p class="text-[11px] sm:text-xs text-slate-400 mb-3">Sebaran total task berdasarkan kategori pekerjaan</p>
                             <div class="h-60 sm:h-64 relative">
                                 <canvas id="chart-report-category"></canvas>
                             </div>
                         </div>
-                        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="lg:col-span-4 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
                             <h4 class="text-[13px] sm:text-[15px] font-bold text-slate-800 mb-0.5">Distribusi Task Overdue</h4>
-                            <p class="text-[11px] sm:text-xs text-slate-400 mb-3">Sebaran berdasarkan durasi keterlambatan</p>
+                            <p class="text-[11px] sm:text-xs text-slate-400 mb-3">Sebaran task aktif yang melewati target penyelesaian berdasarkan durasi keterlambatan</p>
                             <div class="h-60 sm:h-64 relative">
                                 <canvas id="chart-report-overdue"></canvas>
                             </div>

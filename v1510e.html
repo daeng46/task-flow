@@ -4586,12 +4586,16 @@ Catatan Update :
                 const isUrgent = isSameText(t.Priority, 'Urgent') || isSameText(t.Priority, 'High');
 
                 if (overdue || isDueSoon || isUrgent) {
-                    urgentItems.push({ task: t, overdue, isDueSoon, targetIso });
+                    const overdueDays = overdue && targetIso
+                        ? Math.max(1, Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${targetIso}T00:00:00Z`)) / 86400000))
+                        : 0;
+                    urgentItems.push({ task: t, overdue, isDueSoon, targetIso, overdueDays });
                 }
             });
 
             urgentItems.sort((a, b) => {
                 if (a.overdue !== b.overdue) return a.overdue ? -1 : 1;
+                if (a.overdue && b.overdue && a.overdueDays !== b.overdueDays) return b.overdueDays - a.overdueDays;
                 return (a.targetIso || '9999-12-31').localeCompare(b.targetIso || '9999-12-31');
             });
 
@@ -4607,12 +4611,15 @@ Catatan Update :
                 return;
             }
 
-            container.innerHTML = urgentItems.map(({ task, overdue, isDueSoon }) => {
+            container.innerHTML = urgentItems.map(({ task, overdue, isDueSoon, overdueDays }) => {
                 const badgeClass = overdue
                     ? 'bg-rose-100 text-rose-700 border-rose-200'
                     : (isDueSoon ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-indigo-100 text-indigo-700 border-indigo-200');
-                const badgeLabel = overdue ? 'OVERDUE' : (isDueSoon ? 'DUE SOON' : 'HIGH PRIORITY');
+                const badgeLabel = overdue
+                    ? `OVERDUE (${overdueDays} hari)`
+                    : (isDueSoon ? 'DUE SOON' : 'HIGH PRIORITY');
                 const picDisplay = resolvePicDisplayName(task);
+                const categoryDisplay = String(task.Kategori || '').trim() || '-';
 
                 return `
                     <div data-edit-task-id="${escapeHtml(task.ID)}" role="button" tabindex="0" class="p-3 rounded-xl border border-slate-200/90 hover:border-indigo-300 hover:bg-slate-50/80 cursor-pointer transition-all flex items-start justify-between gap-2.5">
@@ -4622,7 +4629,13 @@ Catatan Update :
                                 <span class="text-[11px] font-mono text-slate-400">${escapeHtml(task.ID)}</span>
                             </div>
                             <p class="text-[12px] sm:text-[13px] font-bold text-slate-800 mt-1 line-clamp-1">${escapeHtml(task.Task)}</p>
-                            <p class="text-[11px] text-slate-500 mt-0.5">PIC: <strong class="text-slate-700">${escapeHtml(picDisplay)}</strong> &bull; Target: <strong class="${overdue ? 'text-rose-600' : 'text-slate-700'}">${escapeHtml(formatDateDisplay(task.TargetDate))}</strong></p>
+                            <p class="text-[11px] text-slate-500 mt-0.5">
+                                PIC: <strong class="text-slate-700">${escapeHtml(picDisplay)}</strong>
+                                <span class="mx-1">&bull;</span>
+                                Kategori: <strong class="text-slate-700">${escapeHtml(categoryDisplay)}</strong>
+                                <span class="mx-1">&bull;</span>
+                                Target: <strong class="${overdue ? 'text-rose-600' : 'text-slate-700'}">${escapeHtml(formatDateDisplay(task.TargetDate))}</strong>
+                            </p>
                         </div>
                         <span class="text-xs font-bold text-indigo-600 shrink-0">${Number(task.Progress || 0)}%</span>
                     </div>
